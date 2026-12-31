@@ -21,9 +21,10 @@ Unpack it and work in that folder.
 | TPM 2.0, 8 cores, SMU sensors | works on three boards, CachyOS |
 | *Unlock All* (40 CUs) | works on two boards |
 | *Custom* (one bad pair off, 38 CUs) | works on one board |
-| Flash from Linux with the tool | works on two boards |
+| Flash from Linux with the tool | works on two boards (Winbond chip) with the tool of the first release; the present one: `check` on a real board, writing on a simulated chip |
+| Boards with the Macronix chip | **not tried** by us |
 | Flash the whole image with a programmer | **not tried** |
-| Bazzite, SteamOS, other systems | **not tried** |
+| Bazzite, SteamOS, other systems | **not tried** with this image. Ciphay's BIOS, which the TPM part is from, works for an owner with Bazzite |
 | Secure Boot switched on, IOMMU | **not tried** with this image |
 | Weeks of gaming | **not yet** |
 
@@ -31,7 +32,8 @@ Did you try something from this list? Please [report it](https://github.com/Mast
 
 ## Before you flash
 
-- **BIOS chip:** the tool only knows the Winbond **W25Q128**. With another chip it stops and writes nothing.
+- **BIOS chip:** Winbond **W25Q128** or Macronix **MX25L12835F**. The tool finds out which one you have, and stops with any other chip.
+- **Never run two `flashrom` commands at the same time.** They disturb each other.
 - For the **BC-250 with a P3.00 based BIOS** only. The tool checks this and refuses other versions.
 - Turn Secure Boot off and use a stable power supply.
 - Not every board has 40 working CUs. If you already know which CUs are bad on your board, write them down first.
@@ -66,7 +68,7 @@ sudo steamos-readonly enable
 sudo bash tools/flash.sh check              # makes a backup, writes nothing
 ```
 
-If it cannot read the chip: Secure Boot must be off. If flashrom reports a `/dev/mem` error, add `iomem=relaxed` to the
+A long warning about laptops is normal. If it cannot read the chip: Secure Boot must be off. If flashrom reports a `/dev/mem` error, add `iomem=relaxed` to the
 kernel options for one start, and remove it after flashing.
 
 3. Copy the `bios-backup-....rom` file to another device. Only continue if the last line says **Compatible**:
@@ -123,7 +125,9 @@ No such tools? Then you don't need this.
 
 ## Flash with a programmer
 
-Chip: Winbond W25Q128, 16 MB, **3.3 V** (never 5 V). Board power **off** and unplugged.
+Chip: Winbond W25Q128 or Macronix MX25L12835F, 16 MB, **3.3 V** (never 5 V). Board power **off** and unplugged.
+The board also has a smaller chip of 512 KB: **do not write to that one**. With the Macronix chip, use its name after `-c`
+(`flashrom` shows it).
 
 ```bash
 flashrom -p ch341a_spi -c W25Q128.V -r backup1.rom
@@ -159,8 +163,15 @@ Do you turn off a bad pair with the kernel option `amdgpu.disable_cu=`? This is 
 | 1.0.x | 10 + x (bank 2) |
 | 1.1.x | 15 + x (bank 3) |
 
-Leave *SIO Configuration* alone. Leave *IOMMU* off/Auto: the screen can stay black without extra setup in Linux
-(see the fTPM project below).
+Leave *SIO Configuration* alone.
+
+**Leave *IOMMU* off (or on Auto).** You only need it for a few special things, and there are two problems:
+
+- On Linux 7.4 a [kernel bug with several NVMe drives](https://github.com/CachyOS/linux-cachyos/issues/1263) can show up when it is on.
+  One owner of another computer reported **corrupted files**.
+- On Linux 7.3 or older the screen stays black without an extra script.
+
+If you do need it, read [Ciphay's guide](https://github.com/Ciphay/bc250-bios-ftpm-secureboot#iommu-on-linux) first.
 
 ## Credits
 
