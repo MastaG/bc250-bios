@@ -1,0 +1,37 @@
+--- BC250DXEv3SMUCuUnlockPkg/BC250DXEv3SMUCuUnlockDxe/BC250DXEv3SMUCuUnlockDxe.c
++++ BC250DXEv3SMUCuUnlockPkg/BC250DXEv3SMUCuUnlockDxe/BC250DXEv3SMUCuUnlockDxe.c
+@@ -586,7 +586,7 @@
+ // one-shot learn needs privileged access regardless. Non-fatal: if the
+ // protocol is unavailable or the unlock fails, the learn bails.
+ //
+-STATIC
++__attribute__((unused)) STATIC
+ VOID
+ RequestPrivilegedAccess (VOID)
+ {
+@@ -735,8 +735,14 @@
+   // SmuUnlock variable is disabled; ask the SMU-unlock driver to grant it.
+   // Normal operation continues to depend on the variable.
+   //
+-  if (Have != 1) {
+-    RequestPrivilegedAccess ();
++  //
++  // Local change: never run the one-shot factory learn (it hard-froze a board).
++  // Without a stored baseline the factory profile leaves the SMU untouched;
++  // the unlock profiles do not need the baseline.
++  //
++  if (Have != 1 && Config.Mode == CU_UNLOCK_FACTORY) {
++    DEBUG ((DEBUG_INFO, "Bc250CuUnlock: factory profile and no baseline; nothing to do\n"));
++    return EFI_SUCCESS;
+   }
+ 
+   if (!Bc250SmuSecureAccessEnabled ()) {
+@@ -801,7 +807,7 @@
+   // One-shot cold-boot factory learning (non-factory mode, or an invalid
+   // custom request that needs the factory default, with no baseline yet).
+   //
+-  if (Have != 1) {
++  if (FALSE && Have != 1) {
+     if (!HaveLearnFlag || LearnFlag == 0) {
+       //
+       // Bounded retries: stop requesting cold boots once the persisted attempt

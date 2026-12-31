@@ -1,0 +1,28 @@
+name: Test report or problem
+description: Tell us how the BIOS works on your board, also when everything is fine
+body:
+  - type: input
+    id: version
+    attributes: {label: "Which release?", placeholder: "20261231-v2"}
+    validations: {required: true}
+  - type: input
+    id: before
+    attributes: {label: "Which BIOS was on the board before?", placeholder: "P3.00 stock, MeiMei, ..."}
+    validations: {required: true}
+  - type: input
+    id: system
+    attributes: {label: System and kernel, placeholder: "Bazzite 45, output of uname -r"}
+    validations: {required: true}
+  - type: dropdown
+    id: how
+    attributes:
+      label: How did you flash it?
+      options: [From Linux with the tool, With a programmer, Not flashed yet]
+    validations: {required: true}
+  - type: input
+    id: cus
+    attributes: {label: Compute Unlock setting and number of CUs, placeholder: "Custom, WGP 0 off, 38 CUs"}
+  - type: textarea
+    id: result
+    attributes: {label: "What works and what does not?", description: "GPU temperature, TPM, cores, games. For a failed flash: the full output of the tool."}
+    validations: {required: true}

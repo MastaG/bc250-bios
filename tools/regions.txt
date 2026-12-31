@@ -1,0 +1,4 @@
+008e0000:008e0fff directory
+00a00000:00a20fff trustlet
+00ae0000:00dfffff modules
+00ef8000:00f09fff startup
