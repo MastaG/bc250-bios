@@ -7,7 +7,7 @@ A modified P3.00 BIOS for the ASRock/AMD BC-250 with:
 - **CU unlock in the BIOS**: up to 40 CUs, or choose the working pairs yourself
 
 > **Flashing can brick your board.** Have a **3.3 V** SPI programmer (CH341A, Pico) and a backup of your own BIOS.
-> This image has been tested on **three boards** only. Use it at your own risk, without any warranty.
+> This image has been tested on **three of our boards** and one of a user ([#1](https://github.com/MastaG/bc250-bios/issues/1)). Use it at your own risk, without any warranty.
 
 ## Download
 
@@ -18,14 +18,14 @@ Unpack it and work in that folder.
 
 | What | Result |
 |---|---|
-| TPM 2.0, 8 cores, SMU sensors | works on three boards, CachyOS |
-| *Unlock All* (40 CUs) | works on two boards |
+| TPM 2.0, 8 cores, SMU sensors | works on four boards, CachyOS |
+| *Unlock All* (40 CUs) | works on three boards |
 | *Custom* (one bad pair off, 38 CUs) | works on one board |
-| Flash from Linux with the tool | works on two boards (Winbond chip) with the tool of the first release; the present one: `check` on a real board, writing on a simulated chip |
-| Boards with the Macronix chip | **not tried** by us |
+| Flash from Linux with the tool | works on three boards: two with a Winbond chip (the first release's tool), one with a Macronix chip (the present tool) |
+| Boards with the Macronix chip | works on one board, reported by a user ([#1](https://github.com/MastaG/bc250-bios/issues/1)) |
 | Flash the whole image with a programmer | **not tried** |
 | Bazzite, SteamOS, other systems | **not tried** with this image. Ciphay's BIOS, which the TPM part is from, works for an owner with Bazzite |
-| Secure Boot switched on, IOMMU | **not tried** with this image |
+| Secure Boot switched on, IOMMU enabled | works on one board, CachyOS |
 | Weeks of gaming | **not yet** |
 
 Did you try something from this list? Please [report it](https://github.com/MastaG/bc250-bios/issues), also when it works.
@@ -36,6 +36,8 @@ Did you try something from this list? Please [report it](https://github.com/Mast
 - **Never run two `flashrom` commands at the same time.** They disturb each other.
 - For the **BC-250 with a P3.00 based BIOS** only. The tool checks this and refuses other versions.
 - Turn Secure Boot off and use a stable power supply.
+- Does your system have the older service `bc250-smu-metrics-patch`? Turn it off first: a user reports that it overwrites the sensor data of this BIOS.
+  `sudo systemctl disable --now bc250-smu-metrics-patch.service`
 - Not every board has 40 working CUs. If you already know which CUs are bad on your board, write them down first.
 - Works with any Linux, but it has only been tested on **CachyOS** with a BC-250 kernel. Steps for other systems are marked.
 - Windows, or no Linux on the board? Use a programmer, or start a Linux from a USB stick.
@@ -150,7 +152,7 @@ Press **Del** at startup, then *Advanced > MeiMeiDXEv3 Menu*:
 | Compute Unlock: Custom | choose the pairs in *Individual WGPs*; keep at least one per bank |
 | Core Unlock | all 8 cores or your own selection: an even number, the same in both groups of 4 |
 
-SMU Unlock must be Enabled. *Unlock All* is tested on two boards, *Custom* on one (WGP 0 off, 38 CUs). Until now you unlocked the
+SMU Unlock must be Enabled. *Unlock All* is tested on three boards, *Custom* on one (WGP 0 off, 38 CUs). Until now you unlocked the
 CUs in Linux, with a script or a kernel option (for example `amdgpu.bc250_cc_write_mode=3`)? You can turn that off when the
 BIOS unlock works. **With *Custom* you must turn it off**: an unlock in Linux can switch the bad CUs on again.
 
