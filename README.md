@@ -172,6 +172,7 @@ Leave *SIO Configuration* alone.
 
 - On Linux 7.4 a [kernel bug with several NVMe drives](https://github.com/CachyOS/linux-cachyos/issues/1263) can show up when it is on.
   One owner of another computer reported **corrupted files**.
+  No trouble so far with a Kootion X15 Lite 1 TB ([#2](https://github.com/MastaG/bc250-bios/issues/2)).
 - On Linux 7.3 or older the screen stays black without an extra script.
 
 If you do need it, read [Ciphay's guide](https://github.com/Ciphay/bc250-bios-ftpm-secureboot#iommu-on-linux) first.
