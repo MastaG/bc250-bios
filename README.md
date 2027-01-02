@@ -7,7 +7,7 @@ A modified P3.00 BIOS for the ASRock/AMD BC-250 with:
 - **CU unlock in the BIOS**: up to 40 CUs, or choose the working pairs yourself
 
 > **Flashing can brick your board.** Have a **3.3 V** SPI programmer (CH341A, Pico) and a backup of your own BIOS.
-> This image has been tested on **three of our boards** and one of a user ([#1](https://github.com/MastaG/bc250-bios/issues/1)). Use it at your own risk, without any warranty.
+> This image has been tested on **three of our boards** and two of users ([#1](https://github.com/MastaG/bc250-bios/issues/1), [#2](https://github.com/MastaG/bc250-bios/issues/2)). Use it at your own risk, without any warranty.
 
 ## Download
 
@@ -18,14 +18,15 @@ Unpack it and work in that folder.
 
 | What | Result |
 |---|---|
-| TPM 2.0, 8 cores, SMU sensors | works on four boards, CachyOS |
-| *Unlock All* (40 CUs) | works on three boards |
+| TPM 2.0, 8 cores, SMU sensors | works on five boards, CachyOS |
+| *Unlock All* (40 CUs) | works on four boards |
 | *Custom* (one bad pair off, 38 CUs) | works on one board |
-| Flash from Linux with the tool | works on three boards: two with a Winbond chip (the first release's tool), one with a Macronix chip (the present tool) |
+| Flash from Linux with the tool | works on four boards: three with a Winbond chip (two with the first release's tool, one with the present tool, [#2](https://github.com/MastaG/bc250-bios/issues/2)), one with a Macronix chip (the present tool) |
 | Boards with the Macronix chip | works on one board, reported by a user ([#1](https://github.com/MastaG/bc250-bios/issues/1)) |
 | Flash the whole image with a programmer | **not tried** |
 | Bazzite, SteamOS, other systems | **not tried** with this image. Ciphay's BIOS, which the TPM part is from, works for an owner with Bazzite |
-| Secure Boot switched on, IOMMU enabled | works on one board, CachyOS |
+| Secure Boot switched on, IOMMU enabled | works on two boards, CachyOS |
+| Easy Anti-Cheat: Fortnite, with the `linux-cachyos-eac` kernel | a full match played on one board, reported by a user ([#2](https://github.com/MastaG/bc250-bios/issues/2)). See [Anti-cheat games](#anti-cheat-games-on-cachyos) |
 | Weeks of gaming | **not yet** |
 
 Did you try something from this list? Please [report it](https://github.com/MastaG/bc250-bios/issues), also when it works.
@@ -152,7 +153,7 @@ Press **Del** at startup, then *Advanced > MeiMeiDXEv3 Menu*:
 | Compute Unlock: Custom | choose the pairs in *Individual WGPs*; keep at least one per bank |
 | Core Unlock | all 8 cores or your own selection: an even number, the same in both groups of 4 |
 
-SMU Unlock must be Enabled. *Unlock All* is tested on three boards, *Custom* on one (WGP 0 off, 38 CUs). Until now you unlocked the
+SMU Unlock must be Enabled. *Unlock All* is tested on four boards, *Custom* on one (WGP 0 off, 38 CUs). Until now you unlocked the
 CUs in Linux, with a script or a kernel option (for example `amdgpu.bc250_cc_write_mode=3`)? You can turn that off when the
 BIOS unlock works. **With *Custom* you must turn it off**: an unlock in Linux can switch the bad CUs on again.
 
@@ -167,13 +168,70 @@ Do you turn off a bad pair with the kernel option `amdgpu.disable_cu=`? This is 
 
 Leave *SIO Configuration* alone.
 
-**Leave *IOMMU* off (or on Auto).** You only need it for a few special things, and there are two problems:
+**Leave *IOMMU* off (or on Auto).** You only need it for a few special things, such as [anti-cheat games](#anti-cheat-games-on-cachyos), and there are two problems:
 
 - On Linux 7.4 a [kernel bug with several NVMe drives](https://github.com/CachyOS/linux-cachyos/issues/1263) can show up when it is on.
   One owner of another computer reported **corrupted files**.
 - On Linux 7.3 or older the screen stays black without an extra script.
 
 If you do need it, read [Ciphay's guide](https://github.com/Ciphay/bc250-bios-ftpm-secureboot#iommu-on-linux) first.
+
+## Anti-cheat games on CachyOS
+
+Easy Anti-Cheat on Linux needs TPM 2.0, Secure Boot, the IOMMU and a kernel signed by CachyOS. Follow the
+[CachyOS guide](https://wiki.cachyos.org/configuration/easy_anti_cheat/), and read about the IOMMU [above](#settings) first.
+
+That kernel, `linux-cachyos-eac`, has no BC-250 patches and blocks tools that talk to the SMU directly:
+
+- CPU overclock tools don't work, and some sensors are missing.
+- The GPU goes from 1000 to 2000 MHz, not higher.
+- CUs unlocked in the BIOS stay on. A kernel option such as `amdgpu.bc250_cc_write_mode=3` does nothing there.
+
+### GPU governor
+
+`cyan-skillfish-governor-smu` works on that kernel too, but with other settings. Keep your normal `config.toml` and make a
+second file for the anti-cheat kernel:
+
+```bash
+cd /etc/cyan-skillfish-governor-smu
+sudo cp config.toml config-eac.toml
+sudo nano config-eac.toml
+```
+
+Change these values. Add a line if it is missing, but don't make the same `[section]` twice:
+
+```toml
+[gpu-usage]
+method = "busy-flag"    # this kernel has no load reading
+temp-read = "sysfs"
+fix-metrics = false
+fix-freq = false
+
+[gpu]
+set-method = "kernel"   # not through the SMU, that is blocked
+
+[frequency-range]
+min = 1000
+max = 2000
+```
+
+Then look at the `[[safe-points]]`: **remove every point below 1000 and above 2000 MHz**, and keep your own voltages for the
+others. There must be a point at 1000. Is your highest point below 2000? Then use that frequency as `max`.
+
+Now let the governor choose the file by the running kernel:
+
+```bash
+sudo mkdir -p /etc/systemd/system/cyan-skillfish-governor-smu.service.d
+sudo tee /etc/systemd/system/cyan-skillfish-governor-smu.service.d/eac.conf >/dev/null <<'EOF'
+[Service]
+ExecStart=
+ExecStart=/bin/sh -c 'c=config; case "$$(uname -r)" in *-cachyos-eac) c=config-eac;; esac; exec /usr/bin/cyan-skillfish-governor-smu /etc/cyan-skillfish-governor-smu/$$c.toml'
+EOF
+sudo systemctl daemon-reload
+```
+
+Restart into the anti-cheat kernel and check it with `systemctl status cyan-skillfish-governor-smu`. These governor settings
+run on one of our boards. Did you change the voltages later? Change them in both files.
 
 ## Credits
 
